@@ -135,6 +135,16 @@ def main():
     m["hlLogKs"] = str(sum("KS-noise-ratio" in l for l in log))
     m["hlLogTarget"] = str(sum("non-optimal targetSize" in l for l in log))
     m["hlLogOther"] = str(sum("KS-noise-ratio" not in l and "non-optimal targetSize" not in l for l in log))
+    # minimal reproducible example (examples/run_demo_docker.sh): encryption path, rotation margin
+    import re as _re
+    demo = open("examples/demo_output.txt").read()
+    a = _re.findall(r"fresh capacity (\d+) bits, correct multiplication rounds: (\d+)", demo)
+    (m["hlDemoSkCap"], m["hlDemoSkDepth"]), (m["hlDemoPkCap"], m["hlDemoPkDepth"]) = a
+    for name, tag in (("Ckks", "CKKS"), ("Bgv", "BGV")):
+        b = _re.search(tag + r" .*?capacity fresh (\d+), after rotation (\d+) \(correct\), after a further "
+                       r"multiplication\+relinearization (\d+) \(correct\)", demo)
+        m[f"hlRot{name}Fresh"], m[f"hlRot{name}After"], m[f"hlRot{name}Mult"] = b.groups()
+        m[f"hlRot{name}Loss"] = str(int(b.group(1)) - int(b.group(2)))
     write("numbers.tex", [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(m.items())])
     print(f"wrote {OUT}/: params, latency, numbers ({len(m)} macros)")
 

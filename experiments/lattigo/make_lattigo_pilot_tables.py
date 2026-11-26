@@ -42,9 +42,11 @@ def main():
     prec = {(r["library"], r["operation"]): float(r["mean"]) for r in res if r["metric"] == "ckks_precision_bits_min"}
     corr = [r for r in res if r["metric"] == "correct_repetitions"]
     comps = list(csv.DictReader(open(FINAL + "_comparisons.csv")))
-    exact = {(c["scheme"], c["operation"]): c for c in comps if c["comparison"] == "lattigo_vs_seal_exact"}
+    exact = {(c["scheme"], c["operation"]): c for c in comps if c["comparison"] == "lattigo_vs_seal_identical_moduli"}
+    copy = {k for k, c in exact.items() if "input copy" in c["verdict"]}
 
-    # ---- latency table: Lattigo and SEAL per scheme; exact-parameter ratio where formed
+    # ---- latency table: Lattigo and SEAL per scheme; identical-moduli ratio where
+    # formed, marked with a dagger where SEAL's measured call also copies its input
     t = [r"\begin{tabular}{@{}l" + "rrr" * 3 + r"@{}}", r"\toprule",
          " & " + " & ".join(rf"\multicolumn{{3}}{{c}}{{{s}}}" for s in SCHEMES) + r" \\",
          r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}",
@@ -55,7 +57,7 @@ def main():
             lv, sv = lat.get(("Lattigo", s, op)), lat.get(("SEAL", s, op))
             e = exact.get((s, op))
             cells += [ms(lv["mean"]) if lv else "--", ms(sv["mean"]) if sv else "--",
-                      f"{float(e['ratio']):.2f}" if e else ""]
+                      (f"{float(e['ratio']):.2f}" + (r"$^\dagger$" if (s, op) in copy else "")) if e else ""]
         t.append(f"{name} & " + " & ".join(cells) + r" \\")
     t.append(r"\midrule")
     pr = lambda lib: (f"{min(v for (l, _), v in prec.items() if l == lib):.1f}--"
@@ -83,6 +85,11 @@ def main():
     m["ltPrecLatMin"], m["ltPrecLatMax"] = pr("Lattigo").split("--")
     m["ltPrecSealMin"], m["ltPrecSealMax"] = pr("SEAL").split("--")
     m["ltExactN"] = str(len(exact))
+    m["ltSameN"], m["ltCopyN"] = str(len(exact) - len(copy)), str(len(copy))
+    same_relin = [float(exact[(s, "relinearize")]["ratio"]) for s in SCHEMES]
+    m["ltRatioRelinMin"], m["ltRatioRelinMax"] = f"{min(same_relin):.2f}", f"{max(same_relin):.2f}"
+    rot = [float(exact[(s, "rotate")]["ratio"]) for s in SCHEMES]
+    m["ltRatioRotMin"], m["ltRatioRotMax"] = f"{min(rot):.2f}", f"{max(rot):.2f}"
     r_of = lambda s, op: float(exact[(s, op)]["ratio"])
     m["ltRatioDecCkks"] = f"{r_of('CKKS', 'decrypt'):.2f}"
     mul = [r_of(s, "multiply") for s in ("CKKS", "BGV")]
@@ -108,6 +115,14 @@ def main():
     # size of the ciphertext SEAL copies (2 polynomials x ciphertext primes x N x 8 bytes)
     nq = len(p["q_primes"].split())
     m["ltCopyMB"] = f"{2 * nq * int(p['N']) * 8 / 1e6:.1f}"
+    # security of SEAL's primes with Lattigo's error (Lattice Estimator,
+    # security/run_estimator_docker.sh with TARGET=lattigo) and with SEAL's own error
+    sec = next(r for r in csv.DictReader(open("../security/results_lattigo_N8192_cat1.csv")) if r["attack"] == "MIN")
+    m["ltSecLattigo"] = f"{float(sec['log2_rop']):.1f}"
+    m["ltSecCommit"] = sec["estimator_commit"][:7]
+    seal = next(r for r in csv.DictReader(open("../security/results_full_N8192.csv"))
+                if r["N"] == "8192" and r["category"] == "1" and r["error_model"] == "CBD21_exact" and r["attack"] == "MIN")
+    m["ltSecSeal"] = f"{float(seal['log2_rop']):.1f}"
     times = list(csv.DictReader(open(RAW + "/cell_times.csv")))
     m["ltStart"], m["ltEnd"] = min(r["start"] for r in times)[11:16], max(r["end"] for r in times)[11:16]
     m["ltDate"] = min(r["start"] for r in times)[:10]

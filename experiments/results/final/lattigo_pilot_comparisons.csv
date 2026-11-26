@@ -26,21 +26,21 @@ lattigo_and_seal,BFV,decrypt_full,SEAL this session (decrypt),Lattigo this sessi
 lattigo_and_seal,BFV,encrypt,SEAL this session (encrypt),Lattigo this session,2.2935779,2.563685124,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,BFV,keygen,SEAL this session (keygen),Lattigo this session,66.133712,14.10181335,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,BFV,multiply,SEAL this session (multiply),Lattigo this session,8.1646475,5.739100826,,,,,no ratio: boundary differs (same primes)
-lattigo_vs_seal_exact,BFV,relinearize,SEAL this session,Lattigo this session,1.9693178,2.494491856,1.2666781643876879,0.5180453368052773,0.5323027751947222,,"exact-parameter comparison (same primes, same boundary)"
-lattigo_vs_seal_exact,BFV,rotate,SEAL this session,Lattigo this session,1.9108299,2.49788959,1.307227603043055,0.581526268068191,0.5925931119318095,,"exact-parameter comparison (same primes, same boundary)"
+lattigo_vs_seal_identical_moduli,BFV,relinearize,SEAL this session,Lattigo this session,1.9693178,2.494491856,1.2666781643876879,0.5180453368052773,0.5323027751947222,,identical-moduli comparison; same boundary
+lattigo_vs_seal_identical_moduli,BFV,rotate,SEAL this session,Lattigo this session,1.9108299,2.49788959,1.307227603043055,0.581526268068191,0.5925931119318095,,identical-moduli comparison; boundary includes SEAL's input copy
 lattigo_and_seal,BGV,add,SEAL this session (add),Lattigo this session,0.062566282,0.056284327,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,BGV,decrypt,SEAL this session (decrypt),Lattigo this session,0.5394225500000001,0.069113096,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,BGV,decrypt_full,SEAL this session (decrypt),Lattigo this session,0.5394225500000001,0.508685357,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,BGV,encrypt,SEAL this session (encrypt),Lattigo this session,3.2331118,2.554086878,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,BGV,keygen,SEAL this session (keygen),Lattigo this session,66.398383,14.05970792,,,,,no ratio: boundary differs (same primes)
-lattigo_vs_seal_exact,BGV,multiply,SEAL this session,Lattigo this session,0.45541992,0.156107902,0.3427779399724105,-0.3005475299851741,-0.2980765060148258,,"exact-parameter comparison (same primes, same boundary)"
-lattigo_vs_seal_exact,BGV,relinearize,SEAL this session,Lattigo this session,2.303618,2.50450889,1.087206685309804,0.1964367235392082,0.2053450564607912,,"exact-parameter comparison (same primes, same boundary)"
-lattigo_vs_seal_exact,BGV,rotate,SEAL this session,Lattigo this session,2.331384,2.47199187,1.060310901164287,0.13339568892267303,0.14782005107732735,,"exact-parameter comparison (same primes, same boundary)"
+lattigo_vs_seal_identical_moduli,BGV,multiply,SEAL this session,Lattigo this session,0.45541992,0.156107902,0.3427779399724105,-0.3005475299851741,-0.2980765060148258,,identical-moduli comparison; boundary includes SEAL's input copy
+lattigo_vs_seal_identical_moduli,BGV,relinearize,SEAL this session,Lattigo this session,2.303618,2.50450889,1.087206685309804,0.1964367235392082,0.2053450564607912,,identical-moduli comparison; same boundary
+lattigo_vs_seal_identical_moduli,BGV,rotate,SEAL this session,Lattigo this session,2.331384,2.47199187,1.060310901164287,0.13339568892267303,0.14782005107732735,,identical-moduli comparison; boundary includes SEAL's input copy
 lattigo_and_seal,CKKS,add,SEAL this session (add),Lattigo this session,0.059228973,0.059279978,,,,,no ratio: boundary differs (same primes)
-lattigo_vs_seal_exact,CKKS,decrypt,SEAL this session,Lattigo this session,0.14798832,0.073432625,0.49620554514031917,-0.07530403137306857,-0.07380735862693144,,"exact-parameter comparison (same primes, same boundary)"
+lattigo_vs_seal_identical_moduli,CKKS,decrypt,SEAL this session,Lattigo this session,0.14798832,0.073432625,0.49620554514031917,-0.07530403137306857,-0.07380735862693144,,identical-moduli comparison; same boundary
 lattigo_and_seal,CKKS,decrypt_full,SEAL this session (decrypt),Lattigo this session,0.14798832,5.118273248,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,CKKS,encrypt,SEAL this session (encrypt),Lattigo this session,2.8390133,2.560521402,,,,,no ratio: boundary differs (same primes)
 lattigo_and_seal,CKKS,keygen,SEAL this session (keygen),Lattigo this session,64.361016,9.97956824,,,,,no ratio: boundary differs (same primes)
-lattigo_vs_seal_exact,CKKS,multiply,SEAL this session,Lattigo this session,0.45220156,0.155608028,0.3441120990383138,-0.2984605114885296,-0.2947265525114704,,"exact-parameter comparison (same primes, same boundary)"
-lattigo_vs_seal_exact,CKKS,relinearize,SEAL this session,Lattigo this session,1.9434058,2.56716804,1.3209634549819702,0.6195976495201304,0.6279268304798692,,"exact-parameter comparison (same primes, same boundary)"
-lattigo_vs_seal_exact,CKKS,rotate,SEAL this session,Lattigo this session,1.9542073,2.52256593,1.290838454037092,0.5578512014451863,0.5788660585548134,,"exact-parameter comparison (same primes, same boundary)"
+lattigo_vs_seal_identical_moduli,CKKS,multiply,SEAL this session,Lattigo this session,0.45220156,0.155608028,0.3441120990383138,-0.2984605114885296,-0.2947265525114704,,identical-moduli comparison; boundary includes SEAL's input copy
+lattigo_vs_seal_identical_moduli,CKKS,relinearize,SEAL this session,Lattigo this session,1.9434058,2.56716804,1.3209634549819702,0.6195976495201304,0.6279268304798692,,identical-moduli comparison; same boundary
+lattigo_vs_seal_identical_moduli,CKKS,rotate,SEAL this session,Lattigo this session,1.9542073,2.52256593,1.290838454037092,0.5578512014451863,0.5788660585548134,,identical-moduli comparison; boundary includes SEAL's input copy

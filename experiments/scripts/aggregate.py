@@ -3043,9 +3043,11 @@ def aggregate_heprofiler_validation(args):
     print(f"heprofiler_validation: {len(seal)} SEAL depths, {len(helib)} HElib depths "
           f"({sum(1 for r in helib if r['heprofiler_code_ms'] != '')} with HEProfiler's code on this laptop)")
 
-# Exact-parameter comparisons of the Lattigo pilot (fixed BEFORE the pilot's
-# results were computed, 21 Nov 2026): Lattigo runs with SEAL's exact primes,
-# so a ratio is formed where the operation boundary is also SEAL's:
+# Identical-moduli comparisons of the Lattigo pilot (rule fixed BEFORE the
+# pilot's results were computed, 21 Nov 2026; renamed from "exact-parameter"
+# on 26 Nov after the supervisor's review, since the error distributions still
+# differ): Lattigo runs with SEAL's exact primes, so a ratio is formed where
+# the operation boundary is also SEAL's:
 #   CKKS decrypt (c0 + c1*s, NTT form, as SEAL); BFV/BGV decrypt: no (SEAL
 #   also returns to coefficient form and reduces mod t);
 #   multiply CKKS and BGV (tensor product); BFV: no (scale-invariant
@@ -3054,6 +3056,14 @@ def aggregate_heprofiler_validation(args):
 #   digit per prime, one key-switching key);
 #   keygen: no (SEAL's includes prime generation, Lattigo receives the primes);
 #   encrypt, add, decrypt_full: API costs, no ratio.
+# Found after the rule was fixed (21 Nov), classified separately on 26 Nov:
+# as bench_seal calls them, SEAL's out-of-place multiply and rotate first copy
+# their input ciphertext into the destination (Evaluator::multiply /
+# rotate_vector / rotate_rows in SEAL's evaluator.h), which Lattigo does not.
+# These five ratios are kept but reported as "boundary includes SEAL's input
+# copy"; the four others (CKKS decrypt, relinearize: SEAL in place) are not.
+LATTIGO_SEAL_COPY = {("CKKS", "multiply"), ("BGV", "multiply"),
+                     ("BFV", "rotate"), ("BGV", "rotate"), ("CKKS", "rotate")}
 LATTIGO_EXACT_RATIO = {("CKKS", "decrypt"), ("CKKS", "multiply"), ("BGV", "multiply"),
                        ("BFV", "relinearize"), ("BGV", "relinearize"), ("CKKS", "relinearize"),
                        ("BFV", "rotate"), ("BGV", "rotate"), ("CKKS", "rotate")}
@@ -3085,10 +3095,12 @@ def aggregate_library_pilot(args):
                          side, NO ratio: HElib -- none of its boundaries is
                          SEAL's and its parameters are its own; Lattigo -- the
                          operations outside LATTIGO_EXACT_RATIO;
-      lattigo_vs_seal_exact  Lattigo pilot only: ratio Lattigo/SEAL of the
-                         means, with the Welch 90% CI of the difference, for
-                         the operations of LATTIGO_EXACT_RATIO (same primes,
-                         same boundary): exact-parameter comparisons.
+      lattigo_vs_seal_identical_moduli  Lattigo pilot only: ratio
+                         Lattigo/SEAL of the means, with the Welch 90% CI of
+                         the difference, for the operations of
+                         LATTIGO_EXACT_RATIO (same primes); the verdict says
+                         whether the boundary is the same or includes SEAL's
+                         input copy (LATTIGO_SEAL_COPY).
     Outputs: results/final/<scenario>.csv, <scenario>_comparisons.csv."""
     cfg = LIBRARY_PILOTS[args.scenario]
     LIB = cfg["library"]
@@ -3156,12 +3168,14 @@ def aggregate_library_pilot(args):
             sv = stats.get(("SEAL", sch, sop))
             if (sch, op) in cfg["exact"] and sv:
                 t = tost_equivalence(*msd(sv), *msd(x), 0.10)
-                comps.append({"comparison": "lattigo_vs_seal_exact", "scheme": sch, "operation": op,
+                comps.append({"comparison": "lattigo_vs_seal_identical_moduli", "scheme": sch, "operation": op,
                               "reference": "SEAL this session", "compared": LIB + " this session",
                               "ref_mean_ms": sv["mean_ms"], "new_mean_ms": x["mean_ms"],
                               "ratio": x["mean_ms"] / sv["mean_ms"], "diff_ci90_low": t["ci_low"],
                               "diff_ci90_high": t["ci_high"],
-                              "verdict": "exact-parameter comparison (same primes, same boundary)"})
+                              "verdict": ("identical-moduli comparison; boundary includes SEAL's input copy"
+                                          if (sch, op) in LATTIGO_SEAL_COPY else
+                                          "identical-moduli comparison; same boundary")})
                 continue
             comps.append({"comparison": LIB.lower() + "_and_seal", "scheme": sch, "operation": op,
                           "reference": "SEAL this session (" + sop + ")", "compared": LIB + " this session",

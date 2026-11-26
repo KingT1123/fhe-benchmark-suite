@@ -42,6 +42,10 @@ ERROR_MODELS = {
     "CBD21_exact": ND.CenteredBinomial(21),
     "Gaussian3.19_approx": ND.DiscreteGaussian(3.19),
 }
+# Lattigo v5.0.7's default error (rlwe.DefaultXe: discrete Gaussian, sigma 3.2,
+# bound 19.2), used by the Lattigo pilot with SEAL's own primes; selected with
+# --error-models Gaussian3.2_lattigo (not part of the default SEAL runs).
+EXTRA_ERROR_MODELS = {"Gaussian3.2_lattigo": ND.DiscreteGaussian(3.2)}
 
 
 def load_configs(path, Ns):
@@ -63,7 +67,11 @@ def main():
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--moduli", default="seal_moduli.csv")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--error-models", nargs="+", default=None,
+                    help="subset of the error models to run (default: the two SEAL models)")
     args = ap.parse_args()
+    models = ERROR_MODELS if not args.error_models else \
+        {k: {**ERROR_MODELS, **EXTRA_ERROR_MODELS}[k] for k in args.error_models}
     global CATEGORIES
     CATEGORIES = set(args.categories)
 
@@ -73,7 +81,7 @@ def main():
         w.writerow(["N", "category", "log2_q", "secret", "error_model", "mode",
                     "attack", "log2_rop", "seconds", "estimator_commit"])
         for N, cat, q in load_configs(args.moduli, set(args.N)):
-            for name, Xe in ERROR_MODELS.items():
+            for name, Xe in models.items():
                 params = LWE.Parameters(n=N, q=q, Xs=ND.UniformMod(3), Xe=Xe,
                                         tag=f"SEAL_N{N}_cat{cat}_{name}")
                 t0 = time.time()

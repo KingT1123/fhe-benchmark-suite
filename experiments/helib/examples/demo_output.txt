@@ -1,0 +1,4 @@
+A PubKey& bound to SecKey (secret-key encryption): fresh capacity 90 bits, correct multiplication rounds: 2
+A separate PubKey object (public-key encryption) : fresh capacity 82 bits, correct multiplication rounds: 1
+B CKKS bits=119 c=2: capacity fresh 81, after rotation 81 (correct), after a further multiplication+relinearization 41 (correct)
+B BGV bits=120 c=3: capacity fresh 123, after rotation 103 (correct), after a further multiplication+relinearization 68 (correct)

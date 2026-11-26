@@ -19,6 +19,9 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE="${1:?usage: run_estimator_docker.sh rough|full [N ...]}"; shift || true
 NS=("$@"); [ ${#NS[@]} -eq 0 ] && NS=(2048 4096 8192)
 # TARGET=seal (default): SEAL's own grid, estimate_seal.py, both error models.
+# TARGET=lattigo: SEAL's primes at N=8192/category 1 with Lattigo's
+# Gaussian 3.2 error (Lattigo pilot); full mode, N=8192 only; output
+# results_lattigo_N8192_cat1.csv.  TARGET=lattigo bash run_estimator_docker.sh full 8192
 # TARGET=openfhe: the OpenFHE candidates (openfhe_candidates.csv, actual
 # Q and P primes), estimate_openfhe.py, OpenFHE's Gaussian 3.19 error; full
 # mode only; output results_openfhe<OUT_SUFFIX>.csv.
@@ -48,6 +51,12 @@ if [ "$TARGET" = "sensitivity" ] || [ "$TARGET" = "sensitivity_seal" ]; then
     else
         OUT="results_sensitivity_seal_N8192_cat5.csv"; TOTAL=2; CMD="sensitivity_openfhe.py --seal --out /tmp/out.csv"
     fi
+elif [ "$TARGET" = "lattigo" ]; then
+    # the Lattigo pilot: SEAL's own primes at N=8192, category 1, with
+    # Lattigo's default error (Gaussian sigma 3.2)
+    [ "$MODE" = "full" ] && [ "${NS[*]}" = "8192" ] || { echo "TARGET=lattigo: use 'full 8192'" >&2; exit 1; }
+    OUT="results_lattigo_N8192_cat1.csv"; TOTAL=1
+    CMD="estimate_seal.py --mode full --N 8192 --categories 1 --error-models Gaussian3.2_lattigo --jobs 1 --out /tmp/out.csv"
 elif [ "$TARGET" = "openfhe" ]; then
     [ "$MODE" = "full" ] || { echo "TARGET=openfhe supports full mode only" >&2; exit 1; }
     OUT="results_openfhe${OUT_SUFFIX:-}.csv"
