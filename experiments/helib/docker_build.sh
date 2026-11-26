@@ -8,11 +8,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 EXP="$(cd .. && pwd)"
-docker run --rm -u "$(id -u):$(id -g)" -v "$EXP":/work -w /work/helib helib-env bash -c '
+# optional: IMAGE (default helib-env) and BIN (output, relative to experiments/helib, default build/bench_helib)
+IMAGE="${IMAGE:-helib-env}"; BIN="${BIN:-build/bench_helib}"
+docker run --rm -u "$(id -u):$(id -g)" -v "$EXP":/work -w /work/helib -e BIN="$BIN" "$IMAGE" bash -c '
   set -e
-  mkdir -p build
-  g++ -std=c++17 -O2 -I/usr/local/include src/bench_helib.cpp -o build/bench_helib \
+  mkdir -p "$(dirname "$BIN")"
+  g++ -std=c++17 -O2 -I/usr/local/include src/bench_helib.cpp -o "$BIN" \
       -L/usr/local/lib -lhelib -lntl -lgmp -pthread
   g++ --version | head -1
-  echo "Build OK: experiments/helib/build/bench_helib"
+  echo "Build OK: $BIN"
 '

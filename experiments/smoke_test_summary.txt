@@ -1,0 +1,12 @@
+# Smoke tests of the images rebuilt from the committed Dockerfiles (point 4 of
+# the supervisor's review of 25 Nov 2026). Produced by smoke_test_images.sh;
+# the code commit is the one checked out at the time, plus the uncommitted
+# changes committed together with this file.
+
+smoke test: helib, image helib-env-rebuild (sha256:c89c0c2d9cb4143f0dc1f4f103278c85ceef602fa4891e22bec689a9c152db39)
+date: 2026-11-26T05:21:51+01:00; code commit: 49c4e51
+cells valid: 16 of 16 (reps 3, warm-up 1, inner loop 1)
+
+smoke test: lattigo, image lattigo-env-rebuild (sha256:0e0705e099ef4616789aa827a2d2fdb966659e30406917ca07f37dc99411c4cc)
+date: 2026-11-26T05:18:15+01:00; code commit: 49c4e51
+cells valid: 21 of 21 (reps 3, warm-up 1, inner loop 1)

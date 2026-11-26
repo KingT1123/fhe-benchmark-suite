@@ -8,12 +8,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 EXP="$(cd .. && pwd)"
+# optional: IMAGE (default lattigo-env) and BIN (output, relative to experiments/lattigo, default build/bench_lattigo)
+IMAGE="${IMAGE:-lattigo-env}"; BIN="${BIN:-build/bench_lattigo}"
 docker run --rm -u "$(id -u):$(id -g)" -v "$EXP":/work -w /work/lattigo \
-    -e GOFLAGS=-mod=mod -e GOPROXY=off -e GOCACHE=/tmp/gocache -e GOMODCACHE=/work/lattigo/gomodcache lattigo-env bash -c '
+    -e GOFLAGS=-mod=mod -e GOPROXY=off -e GOCACHE=/tmp/gocache -e GOMODCACHE=/work/lattigo/gomodcache -e BIN="$BIN" "$IMAGE" bash -c '
   set -e
-  mkdir -p build
+  mkdir -p "$(dirname "$BIN")"
   go mod verify
-  go build -trimpath -o build/bench_lattigo ./src
+  go build -trimpath -o "$BIN" ./src
   go version
-  echo "Build OK: experiments/lattigo/build/bench_lattigo"
+  echo "Build OK: $BIN"
 '
