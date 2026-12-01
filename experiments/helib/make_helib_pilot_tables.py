@@ -49,9 +49,11 @@ def main():
     # ---- parameters table
     chain = grid["chain"].split("+")
     seal_q, seal_p = "+".join(chain[:-1]), chain[-1]
+    sealsec = next(float(r["log2_rop"]) for r in csv.DictReader(open("../security/results_full_N8192.csv"))
+                   if r["category"] == "1" and r["error_model"] == "CBD21_exact" and r["attack"] == "MIN")
     t = [r"\begin{tabular}{@{}lllrrrl@{}}", r"\toprule",
          r"Library, scheme & $Q$ (bits) & $P$ (bits) & $\log_2 QP$ & Bound & Security & Depth \\", r"\midrule",
-         f"SEAL, CKKS and BGV & {seal_q} & {seal_p} & {grid['logq_used']} & {params['CKKS']['he_standard_log2QP_max']} & 128 (HE standard) & {grid['depth']} \\\\"]
+         f"SEAL, CKKS and BGV & {seal_q} & {seal_p} & {grid['logq_used']} & {params['CKKS']['he_standard_log2QP_max']} & {sealsec:.1f} (Lattice Estimator) & {grid['depth']} \\\\"]
     for s in ("CKKS", "BGV"):
         p = params[s]
         t.append(f"HElib, {s} & {p['ctxt_bits']} & {p['special_bits']} & {float(p['log2QP']):.1f} & "

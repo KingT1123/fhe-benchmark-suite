@@ -179,7 +179,7 @@ def main():
                                      if c["comparability_class"] == "matched-profile comparison"})
 
     dev = [abs(float(c["ratio_of_medians"]) / float(c["ratio_openfhe_over_seal"]) - 1) for c in m]
-    macros["medianDevMaxOthers"] = f'{100 * sorted(dev)[-2]:.0f}'   # largest except the rotation, discussed apart
+    macros["medianDevMaxOthers"] = f'{100 * sorted(dev)[-2]:.1f}'   # largest except the rotation, discussed apart
 
     # ---- reproducibility across independent sessions (CKKS 8192/1) -------------
     rp = list(csv.DictReader(open(FINAL + "_reproducibility.csv")))
