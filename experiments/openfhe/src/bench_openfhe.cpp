@@ -61,11 +61,17 @@
 //   add_inplace  EvalAddInPlace, the addition without the clone.
 //   multiply     EvalMultNoRelin (CKKS/BGV: no rescaling; BFV: the
 //                multiplication includes OpenFHE's scaling by t/Q, HPS-based,
-//                where SEAL uses BEHZ).
+//                where SEAL uses BEHZ). EvalMult clones BOTH inputs before the
+//                tensor product (LeveledSHERNS::EvalMult; BFV copies both element
+//                vectors); SEAL's out-of-place multiply copies one: OpenFHE's
+//                boundary holds one more ciphertext copy (found by source
+//                inspection on 1 Dec 2026; aggregate.py INPUT_COPIES).
 //   relinearize  RelinearizeInPlace on a pre-computed product.
 //   rotate       EvalRotate by 1 with a key for index 1 only, one call per
 //                repetition (SEAL: rotate_vector / rotate_rows by 1, Galois
-//                key for step 1). Checked on the complete output vector,
+//                key for step 1). EvalAutomorphism clones its input once, as
+//                SEAL's out-of-place rotate copies its input once. Checked
+//                on the complete output vector,
 //                including the wraparound slot (BFV/BGV: each row of N/2
 //                slots rotated cyclically, as SEAL's rotate_rows).
 //

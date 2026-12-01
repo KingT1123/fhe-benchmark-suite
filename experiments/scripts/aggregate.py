@@ -2284,6 +2284,16 @@ def aggregate_energy_validation(args):
 
 EQUIVALENT_OPS = ("keygen", "decrypt", "multiply", "relinearize", "rotate")   # same computation in both libraries
 API_COST_OPS = ("encrypt", "add", "add_inplace", "decrypt_full")              # each library's own call; no ratio
+# Ciphertext copies inside each library's measured call (source inspection, 1 Dec 2026; SEAL 4.1.2,
+# OpenFHE v1.5.1 commit 1306d14). SEAL's out-of-place multiply/rotate_rows/rotate_vector first copy
+# their input into the destination (evaluator.h: `destination = encrypted1;`). OpenFHE's EvalMult
+# (CKKS/BGV, any scaling technique but NORESCALE) clones BOTH inputs before the tensor product
+# (schemerns/rns-leveledshe.cpp, LeveledSHERNS::EvalMult); BFV's EvalMult copies both element
+# vectors (bfvrns-leveledshe.cpp); EvalAutomorphism clones its input once (base-leveledshe.cpp,
+# `auto result = ciphertext->Clone();`). Relinearization is in place in both. Multiplication's
+# boundary therefore holds one more ciphertext copy on OpenFHE's side: its ratios are kept but
+# reported separately ("one more input copy in OpenFHE").
+INPUT_COPIES = {"multiply": "SEAL 1, OpenFHE 2", "rotate": "SEAL 1, OpenFHE 1", "relinearize": "SEAL 0, OpenFHE 0"}
 
 
 def aggregate_openfhe_standard(args):
@@ -2388,6 +2398,7 @@ def aggregate_openfhe_standard(args):
             c = cls.get((sch, N, cat, sop), {})
             base = {"session": sname, "scheme": sch, "N": N, "category": cat, "operation": op,
                     "seal_operation": sop, "boundary": "equivalent computation" if op in EQUIVALENT_OPS else "end-to-end API cost",
+                    "input_copies": INPUT_COPIES.get(op, ""),
                     "comparability_class": c.get("verdict", ""), "class_reason": c.get("reason", ""),
                     "remaining_differences": c.get("differences", ""),
                     "openfhe_mean_ms": o["mean_ms"], "seal_mean_ms": sref["mean_ms"] if sref else ""}
@@ -2435,8 +2446,8 @@ def aggregate_openfhe_standard(args):
     stem = out_path[:-len(".csv")]
     dump(out_path, rows)
     dump(stem + "_comparisons.csv", comps,
-         ["session", "scheme", "N", "category", "operation", "seal_operation", "boundary", "comparability_class",
-          "class_reason", "remaining_differences", "openfhe_mean_ms", "seal_mean_ms", "ratio_openfhe_over_seal",
+         ["session", "scheme", "N", "category", "operation", "seal_operation", "boundary", "input_copies",
+          "comparability_class", "class_reason", "remaining_differences", "openfhe_mean_ms", "seal_mean_ms", "ratio_openfhe_over_seal",
           "diff_ms", "diff_ci90_low", "diff_ci90_high", "openfhe_median_ms", "seal_median_ms", "ratio_of_medians",
           "ratio_quartile_low", "ratio_quartile_high", "note"])
     # reproducibility across INDEPENDENT sessions (separate processes, days and
@@ -2899,6 +2910,7 @@ def energy_campaign_comparisons(cell_rows, stem, dump):
         c = cls.get((sch, N, cat, sop), {})
         row = {"session": sess, "scheme": sch, "N": N, "category": cat, "operation": op, "seal_operation": sop,
                "boundary": "equivalent computation" if op in EQUIVALENT_OPS else "end-to-end API cost",
+               "input_copies": INPUT_COPIES.get(op, ""),
                "comparability_class": c.get("verdict", ""), "remaining_differences": c.get("differences", ""),
                "openfhe_inner_loop": o["inner_loop"],
                "openfhe_gross_j": o["gross_j_mean"], "seal_gross_j": s["gross_j_mean"] if s else "",

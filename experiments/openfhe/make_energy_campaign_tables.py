@@ -138,12 +138,16 @@ def main():
             t.append(r"\addlinespace")
         prev = op
         dag = r"$^\dagger$" if op == "keygen" and int(a["openfhe_inner_loop"]) > 1 else ""
+        if a["input_copies"] == "SEAL 1, OpenFHE 2":
+            dag += r"$^\ddagger$"   # one more input copy inside OpenFHE's measured call (aggregate.py INPUT_COPIES)
         t.append(f"{OPNAME[op]}{dag} & {sch} {N}/{cat} & {mj(a['seal_gross_j'])} & {mj(a['openfhe_gross_j'])} & "
                  f"{f(a['ratio_gross'])} & {f(b['ratio_gross'])} & {f(b['ratio_gross_without_flagged'])} & "
                  f"{f(a['seal_peak_rss_mb'], 1)} & {f(a['openfhe_peak_rss_mb'], 1)} & {f(a['ratio_peak_rss'])} \\\\")
     t += [r"\bottomrule", r"\end{tabular}"]
     write("compare.tex", t)
     m["nRatioCells"] = str(len(keys))
+    m["nRatioCellsExtraCopy"] = str(sum(1 for k in keys if rc[("day1",) + k]["input_copies"] == "SEAL 1, OpenFHE 2"))
+    m["nRatioCellsSameCopies"] = str(sum(1 for k in keys if rc[("day1",) + k]["input_copies"] != "SEAL 1, OpenFHE 2"))
     for s in SESSIONS:
         k = KEY[s]
         q = summ[(s, "ratio_gross")]

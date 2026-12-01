@@ -73,6 +73,12 @@ def main():
                    "nComparisons": len(comps),
                    "nUsed": sum(1 for r in rows if not sup(r)), "nSuperseded": sum(1 for r in rows if sup(r)),
                    "nRatios": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)),
+                   # multiplication: OpenFHE's EvalMult clones both inputs, SEAL's multiply copies one
+                   # (aggregate.py INPUT_COPIES); these ratios are kept but reported separately
+                   "nRatiosExtraCopy": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)
+                                           and c["input_copies"] == "SEAL 1, OpenFHE 2"),
+                   "nRatiosSameCopies": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)
+                                            and c["input_copies"] != "SEAL 1, OpenFHE 2"),
                    "nHighVar": sum(r["flag"] == "HIGH_VARIANCE" for r in rows)})
     allr = [float(r["seal_vs_archived_ratio"]) for r in rows if r["seal_vs_archived_ratio"]]
     macros.update({"archN": len(allr), "archMedian": f"{statistics.median(allr):.2f}",
@@ -93,6 +99,8 @@ def main():
         prev = c["operation"]
         name = r"decrypt$^\ast$" if c["operation"] == "decrypt" else c["operation"]
         mark = r"$^\dagger$" if sup(c) else ""
+        if c["input_copies"] == "SEAL 1, OpenFHE 2":
+            mark += r"$^\ddagger$"   # one more input copy inside OpenFHE's measured call
         t.append(f'{c["session"]}{mark} & {c["scheme"]} {c["N"]}/{c["category"]} & {name} & {fmt(c["seal_mean_ms"])} & '
                  f'{fmt(c["openfhe_mean_ms"])} & {float(c["ratio_openfhe_over_seal"]):.2f} & {float(c["ratio_of_medians"]):.2f} & '
                  f'{float(c["ratio_quartile_low"]):.2f}--{float(c["ratio_quartile_high"]):.2f} & '
