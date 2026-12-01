@@ -225,9 +225,16 @@ def main():
          r"\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}",
          r"Sess. & Configuration & SEAL & \texttt{Encrypt} & SEAL & \texttt{EvalAdd} & \texttt{EvalAddInPlace} & SEAL & \texttt{Decrypt} (full) \\",
          r"\midrule"]
+    # cells looked up by SESSION: a session that re-measured only other operations (s6) gets no row
+    scell = {(r["session"], r["library"], r["scheme"], r["N"], r["category"], r["operation"]): r
+             for r in rows if not sup(r)}
+    api_ops = (("SEAL", "encrypt"), ("OpenFHE", "encrypt"), ("SEAL", "add"), ("OpenFHE", "add"),
+               ("OpenFHE", "add_inplace"), ("SEAL", "decrypt"), ("OpenFHE", "decrypt_full"))
     for ss, sc, N, c in sorted(configs, key=lambda k: (int(k[2]), int(k[3]), k[1])):
-        g = lambda lib, op: cell.get((lib, sc, N, c, op))
+        g = lambda lib, op: scell.get((ss, lib, sc, N, c, op))
         v = lambda r: fmt(r["mean_ms"]) if r else "--"
+        if not any(g(lib, op) for lib, op in api_ops):
+            continue
         t.append(f'{ss} & {sc} {N}/{c} & {v(g("SEAL", "encrypt"))} & {v(g("OpenFHE", "encrypt"))} & '
                  f'{v(g("SEAL", "add"))} & {v(g("OpenFHE", "add"))} & {v(g("OpenFHE", "add_inplace"))} & '
                  f'{v(g("SEAL", "decrypt"))} & {v(g("OpenFHE", "decrypt_full"))} \\\\')
