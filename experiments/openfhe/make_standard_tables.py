@@ -80,6 +80,55 @@ def main():
                    "nRatiosSameCopies": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)
                                             and c["input_copies"] != "SEAL 1, OpenFHE 2"),
                    "nHighVar": sum(r["flag"] == "HIGH_VARIANCE" for r in rows)})
+    # ---- accounting: configurations, cells, candidate pairs, comparable pairs (latency and energy)
+    # A ratio involves two cells (OpenFHE and SEAL, same configuration and session), so ratios are
+    # counted against candidate PAIRS, never against cells.
+    ec = list(csv.DictReader(open("../results/final/energy_campaign_comparisons.csv")))
+    ecells = list(csv.DictReader(open("../results/final/energy_campaign_cells.csv")))
+    used = [c for c in comps if not sup(c)]
+    extra = lambda c: c["input_copies"] == "SEAL 1, OpenFHE 2"
+    def acc(pairs, ratio):
+        eq = [c for c in pairs if c["boundary"] == "equivalent computation"]
+        r = [c for c in eq if ratio(c)]
+        return [len(pairs), len(pairs) - len(eq), len(eq), len(eq) - len(r), len(r),
+                sum(not extra(c) for c in r), sum(extra(c) for c in r)]
+    lat = acc(used, lambda c: c["ratio_openfhe_over_seal"])
+    en = acc([c for c in ec if c["session"] == "day1"], lambda c: c["ratio_gross"])
+    en2 = acc([c for c in ec if c["session"] == "day2"], lambda c: c["ratio_gross"])
+    assert en == en2, "energy days differ in accounting"
+    lo = sum(1 for r in rows if not sup(r) and r["library"] == "OpenFHE")
+    ls = sum(1 for r in rows if not sup(r) and r["library"] == "SEAL")
+    eo = sum(1 for r in ecells if r["session"] == "day1" and r["library"] == "openfhe")
+    es = sum(1 for r in ecells if r["session"] == "day1" and r["library"] == "seal")
+    ncfg = len({(r["scheme"], r["N"], r["category"]) for r in rows})
+    ecfg = len({(c["scheme"], c["N"], c["category"]) for c in ec})
+    lab = ["Candidate pairs (an OpenFHE cell and the SEAL cell of the same configuration and session)",
+           r"\quad end-to-end API cost: no ratio", r"\quad equivalent computation",
+           r"\qquad parameter profiles not matched: separate analysis, no ratio",
+           r"\qquad comparable pairs: ratio formed",
+           r"\qquad\quad same boundary", r"\qquad\quad one more ciphertext copy in OpenFHE's call"]
+    t = [r"\begin{tabular}{@{}p{8.6cm}rr@{}}", r"\toprule",
+         r" & Latency & Energy (each day) \\", r"\midrule",
+         f"Configurations measured in both libraries & {ncfg} & {ecfg} \\\\",
+         f"Individual measurement cells (OpenFHE + SEAL) & {lo + ls} ({lo} + {ls}) & {eo + es} ({eo} + {es}) \\\\",
+         r"\addlinespace"]
+    t += [f"{l} & {a} & {b} \\\\" for l, a, b in zip(lab, lat, en)]
+    t += [r"\bottomrule", r"\end{tabular}"]
+    write("accounting.tex", t)
+    macros.update({"nPairs": lat[0], "nPairsApi": lat[1], "nPairsEquiv": lat[2], "nPairsSeparate": lat[3],
+                   "nCellsOpenfhe": lo, "nCellsSeal": ls, "nPairsEnergy": en[0], "nPairsEquivEnergy": en[2]})
+
+    # configurations security-evaluated before measurement vs eligible (probe/make_grid_v2.py)
+    sec = list(csv.DictReader(open("probe/security_v2.csv")))
+    elig = {(r["scheme"], r["N"], r["category"]) for r in csv.DictReader(open("probe/eligible_v2.csv"))}
+    grid = {(r["scheme"], r["N"], r["category"]): r for r in csv.DictReader(open("probe/grid_v2.csv"))}
+    out = [(r["scheme"], r["N"], r["category"]) for r in sec if (r["scheme"], r["N"], r["category"]) not in elig]
+    macros.update({"nSecEvaluated": len(sec), "nSecMeet": sum(r["verdict"] == "meets category" for r in sec),
+                   "nEligible": len(elig), "nSecNotEligible": len(out),
+                   "secNotEligible": "; ".join(f"{a} {b}/{c}" for a, b, c in out),
+                   "secNotEligibleFailed": "; ".join(" and ".join(
+                       {"decrypt": "decryption", "add": "addition"}.get(o, o) for o in grid[k]["functional_failures"].split())
+                       for k in out)})
     allr = [float(r["seal_vs_archived_ratio"]) for r in rows if r["seal_vs_archived_ratio"]]
     macros.update({"archN": len(allr), "archMedian": f"{statistics.median(allr):.2f}",
                    "archMin": f"{min(allr):.2f}", "archMax": f"{max(allr):.2f}"})
