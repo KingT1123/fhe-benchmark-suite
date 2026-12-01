@@ -75,6 +75,8 @@ def main():
                    "nRatios": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)),
                    # multiplication: OpenFHE's EvalMult clones both inputs, SEAL's multiply copies one
                    # (aggregate.py INPUT_COPIES); these ratios are kept but reported separately
+                   "nRatiosCkks": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)
+                                      and c["scheme"] == "CKKS"),
                    "nRatiosExtraCopy": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)
                                            and c["input_copies"] == "SEAL 1, OpenFHE 2"),
                    "nRatiosSameCopies": sum(1 for c in comps if c["ratio_openfhe_over_seal"] and not sup(c)
